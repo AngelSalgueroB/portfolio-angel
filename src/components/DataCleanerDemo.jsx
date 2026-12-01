@@ -1,13 +1,12 @@
-import { useState, useEffect } from 'react';
-import { Play, FileCode, Database, Terminal, CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
-
+import { useState, useEffect, useRef } from 'react';
+import { Play, FileCode, Database, Terminal, CheckCircle, AlertTriangle, ArrowRight, Settings } from 'lucide-react';
 
 // --- DATOS MOCK PARA LA DEMO ---
 const DIRTY_DATA = [
   { id: '1001', date: '2025/01/01', product: 'Laptop ', region: 'Norte', price: '1200', status: 'dirty' },
-  { id: '1001', date: '2025/01/01', product: 'Laptop', region: 'Norte', price: '1200', status: 'error' }, // Duplicado
-  { id: '1002', date: '02-01-25', product: null, region: 'Sur', price: null, status: 'error' }, // Nulos
-  { id: '1003', date: '2025/01/03', product: 'mOuSe', region: 'este', price: '25.50', status: 'dirty' }, // Texto sucio
+  { id: '1001', date: '2025/01/01', product: 'Laptop', region: 'Norte', price: '1200', status: 'error' }, 
+  { id: '1002', date: '02-01-25', product: null, region: 'Sur', price: null, status: 'error' }, 
+  { id: '1003', date: '2025/01/03', product: 'mOuSe', region: 'este', price: '25.50', status: 'dirty' }, 
 ];
 
 const CLEAN_DATA = [
@@ -15,34 +14,45 @@ const CLEAN_DATA = [
   { id: '1003', date: '2025-01-03', product: 'Mouse', region: 'ESTE', price: 25.50, total: 25.50 },
 ];
 
-const PYTHON_CODE = `
-        import { useState, useEffect } from 'react';
-        import { Play, FileCode, Database, Terminal, CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
+const PYTHON_CODE = `import pandas as pd
+import numpy as np
 
-        class DataCleanerBot:
+class DataCleanerBot:
+    def __init__(self, data_source):
+        self.df = pd.read_csv(data_source)
+
     def transform(self):
-        """Limpieza y Normalización"""
-        print("⚙️ Iniciando proceso...")
+        """Limpieza y Normalización Core"""
+        print("[SYS] Iniciando proceso ETL...")
         
-        # 1. Eliminar duplicados
+        # 1. Eliminar duplicados absolutos
         self.df.drop_duplicates(inplace=True)
 
-        # 2. Manejo de Nulos
+        # 2. Manejo de Null/NaN
         self.df.dropna(subset=['Producto'], inplace=True)
         
-        # 3. Normalización
+        # 3. Normalización de Strings
         self.df['Producto'] = self.df['Producto'].str.title().strip()
         self.df['Region'] = self.df['Region'].str.upper()
 
         # 4. Cálculo de KPI
-        self.df['Total'] = self.df['Cantidad'] * self.df['Precio']`;
+        self.df['Total'] = self.df['Cantidad'] * self.df['Precio']
+        
+        return self.df`;
 
 export default function DataCleanerDemo() {
-  const [activeTab, setActiveTab] = useState('code'); // code | run
+  const [activeTab, setActiveTab] = useState('code'); 
   const [logs, setLogs] = useState([]);
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [finished, setFinished] = useState(false);
+  
+  const terminalEndRef = useRef(null);
+
+  // Auto-scroll para la terminal de Python
+  useEffect(() => {
+    terminalEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [logs]);
 
   const runSimulation = () => {
     if (isRunning) return;
@@ -53,18 +63,17 @@ export default function DataCleanerDemo() {
     setActiveTab('run');
 
     const steps = [
-      { msg: "> python main.py", delay: 500 },
-      { msg: "📥 Cargando dataset 'ventas_sucias.csv'...", delay: 1200 },
-      { msg: "⚠️ Detectadas 4 filas con inconsistencias.", delay: 2000 },
-      { msg: "⚙️ Eliminando duplicados...", delay: 2800 },
-      { msg: "⚙️ Normalizando textos y fechas...", delay: 3500 },
-      { msg: "⚙️ Calculando columnas calculadas (Power BI)...", delay: 4200 },
-      { msg: "📤 Guardando 'ventas_limpias.csv'...", delay: 5000 },
-      { msg: "✅ Proceso ETL finalizado con éxito.", delay: 5500, type: 'success' }
+      { msg: "> python etl_pipeline.py --mode=prod", delay: 500, type: 'cmd' },
+      { msg: "[INFO] Cargando dataset 'ventas_raw.csv' (5,032 rows)...", delay: 1200, type: 'info' },
+      { msg: "[WARN] Detectadas 412 filas con anomalías (NaN, Duplicates).", delay: 2000, type: 'warn' },
+      { msg: "[EXEC] Aplicando drop_duplicates()...", delay: 2800, type: 'info' },
+      { msg: "[EXEC] Normalizando strings (Upper/Title/Strip)...", delay: 3500, type: 'info' },
+      { msg: "[EXEC] Calculando métrica 'Total' (Power BI Ready)...", delay: 4200, type: 'info' },
+      { msg: "[INFO] Guardando 'ventas_clean_v2.csv'...", delay: 5000, type: 'info' },
+      { msg: "[OK] Proceso ETL finalizado exitosamente. T=1.24s", delay: 5500, type: 'success' }
     ];
 
     let currentStep = 0;
-
     const interval = setInterval(() => {
       if (currentStep >= steps.length) {
         clearInterval(interval);
@@ -72,113 +81,175 @@ export default function DataCleanerDemo() {
         setFinished(true);
         return;
       }
-
       const step = steps[currentStep];
       setLogs(prev => [...prev, step]);
       setProgress(((currentStep + 1) / steps.length) * 100);
       currentStep++;
-
-    }, 800);
+    }, 700);
   };
 
   return (
     <div style={{ 
-      background: '#0f0f0f', 
-      borderRadius: '12px', 
-      border: '1px solid #333', 
-      overflow: 'hidden', 
-      fontFamily: 'monospace',
+      background: 'var(--bg-main)', 
+      fontFamily: 'var(--font-mono)',
       width: '100%',
-      maxWidth: '100%',
-      // --- ALTURA FIJA REDUCIDA ---
-      height: '340px',
-      // ----------------------------
-      margin: '0 auto',
+      height: '100%', // Fluido al modal
       display: 'flex',
       flexDirection: 'column'
     }}>
-      {/* HEADER WINDOW (30px) */}
-      <div style={{ background: '#1a1a1a', padding: '8px 15px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #333', height: '35px', boxSizing:'border-box' }}>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ff5f56' }}></div>
-          <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffbd2e' }}></div>
-          <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#27c93f' }}></div>
-        </div>
-        <div style={{ color: '#888', fontSize: '0.75rem' }}>DataCleanerBot v1.0</div>
-        <div></div>
+      
+      {/* TABS TÉCNICOS */}
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', background: 'var(--bg-panel)', height: '40px', flexShrink: 0 }}>
+        <button 
+          onClick={() => setActiveTab('code')} 
+          style={{ 
+            padding: '0 20px', 
+            background: activeTab === 'code' ? 'var(--bg-main)' : 'transparent', 
+            color: activeTab === 'code' ? 'var(--accent)' : 'var(--text-muted)', 
+            border: 'none', 
+            borderRight: '1px solid var(--border)', 
+            borderTop: activeTab === 'code' ? '2px solid var(--accent)' : '2px solid transparent',
+            cursor: 'pointer', display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.8rem', textTransform: 'uppercase' 
+          }}
+        >
+          <FileCode size={14} /> src/etl_pipeline.py
+        </button>
+        <button 
+          onClick={() => setActiveTab('run')} 
+          style={{ 
+            padding: '0 20px', 
+            background: activeTab === 'run' ? 'var(--bg-main)' : 'transparent', 
+            color: activeTab === 'run' ? 'var(--accent)' : 'var(--text-muted)', 
+            border: 'none', 
+            borderRight: '1px solid var(--border)', 
+            borderTop: activeTab === 'run' ? '2px solid var(--accent)' : '2px solid transparent',
+            cursor: 'pointer', display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.8rem', textTransform: 'uppercase' 
+          }}
+        >
+          <Terminal size={14} /> stdout (Console)
+        </button>
       </div>
 
-      {/* TABS (35px) */}
-      <div style={{ display: 'flex', borderBottom: '1px solid #333', background: '#111', height: '35px' }}>
-        <button onClick={() => setActiveTab('code')} style={{ padding: '0 20px', background: activeTab==='code'?'#1e1e1e':'transparent', color: activeTab==='code'?'#fff':'#666', border: 'none', borderRight:'1px solid #333', cursor: 'pointer', display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.8rem' }}>
-          <FileCode size={14} /> Fuente
-        </button>
-        <button onClick={() => setActiveTab('run')} style={{ padding: '0 20px', background: activeTab==='run'?'#1e1e1e':'transparent', color: activeTab==='run'?'#fff':'#666', border: 'none', borderRight:'1px solid #333', cursor: 'pointer', display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.8rem' }}>
-          <Terminal size={14} /> Consola
-        </button>
-      </div>
-
-      {/* CONTENT (Resto del espacio) */}
-      <div style={{ padding: '15px', flex: 1, background: '#0a0a0a', overflowY: 'auto' }}>
+      {/* ÁREA DE CONTENIDO */}
+      <div style={{ padding: '20px', flex: 1, background: 'var(--bg-main)', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
         
-        {/* VISTA CÓDIGO */}
+        {/* VISTA: CÓDIGO FUENTE */}
         {activeTab === 'code' && (
-          <div style={{ position: 'relative' }}>
-             <pre style={{ margin: 0, color: '#d4d4d4', fontSize: '0.8rem', lineHeight: '1.4' }}>
-               {PYTHON_CODE.split('\n').slice(0, 10).map((line, i) => ( // Solo mostramos primeras 10 lineas para ahorrar espacio
-                 <div key={i}>
-                   <span style={{ color: '#444', marginRight: '15px' }}>{i + 1}</span>
-                   <span dangerouslySetInnerHTML={{ __html: line.replace(/def |class /g, '<span style="color:#ff3333">$&</span>').replace(/self/g, '<span style="color:#569cd6">self</span>') }} />
+          <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column' }}>
+             <pre style={{ margin: 0, color: 'var(--text)', fontSize: '0.85rem', lineHeight: '1.6', background: 'var(--bg-panel)', padding: '15px', border: '1px solid var(--border)', borderRadius: '2px', overflowX: 'auto', flex: 1 }}>
+               {PYTHON_CODE.split('\n').map((line, i) => (
+                 <div key={i} style={{ display: 'flex' }}>
+                   <span style={{ color: 'var(--text-muted)', width: '30px', userSelect: 'none', textAlign: 'right', marginRight: '15px' }}>{i + 1}</span>
+                   <span dangerouslySetInnerHTML={{ 
+                     __html: line
+                     .replace(/def |class |import |return /g, '<span style="color:var(--accent); font-weight:bold;">$&</span>')
+                     .replace(/self/g, '<span style="color:#3b82f6">self</span>')
+                     .replace(/".*?"/g, '<span style="color:#10b981">$&</span>')
+                     .replace(/#.*/g, '<span style="color:var(--text-muted)">$&</span>') 
+                   }} />
                  </div>
                ))}
-               <div style={{color:'#666', fontStyle:'italic', marginTop:'5px'}}>... (código completo abajo)</div>
              </pre>
-             <button onClick={() => setActiveTab('run')} style={{ position: 'absolute', bottom: '0', right: '0', background: '#ff3333', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontSize:'0.8rem', display:'flex', gap:'5px', alignItems:'center' }}>
-               <Play size={14} /> Probar Bot
-             </button>
+             
+             <div style={{ marginTop: '15px', display: 'flex', justifyContent: 'flex-end' }}>
+                <button 
+                  onClick={() => setActiveTab('run')} 
+                  style={{ 
+                    background: 'var(--accent)', color: 'var(--bg-main)', border: 'none', 
+                    padding: '8px 20px', borderRadius: '2px', cursor: 'pointer', fontSize:'0.85rem', 
+                    display:'flex', gap:'8px', alignItems:'center', fontWeight: 'bold', textTransform: 'uppercase' 
+                  }}
+                >
+                  <Play size={14} /> [ EXECUTE_SCRIPT ]
+                </button>
+             </div>
           </div>
         )}
 
-        {/* VISTA EJECUCIÓN */}
+        {/* VISTA: EJECUCIÓN / CONSOLA */}
         {activeTab === 'run' && (
-          <div>
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            
+            {/* Pantalla de Espera */}
             {!isRunning && !finished && (
-              <div style={{ textAlign: 'center', padding: '30px 0' }}>
-                 <Database size={32} color="#444" style={{marginBottom:'10px'}} />
-                 <p style={{color:'#888', marginBottom:'15px', fontSize:'0.9rem'}}>Dataset cargado: 5k registros.</p>
-                 <button onClick={runSimulation} style={{ background: '#ff3333', color: 'white', border: 'none', padding: '8px 20px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.9rem', display:'inline-flex', gap:'8px', alignItems:'center' }}>
-                    <Play size={16} /> Iniciar ETL
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--border)', background: 'var(--bg-panel)' }}>
+                 <Database size={32} style={{ color: "var(--text-muted)", marginBottom: '15px' }} />
+                 <p style={{ color: 'var(--text-muted)', marginBottom: '20px', fontSize: '0.85rem' }}>// Dataset Ready: ventas_raw.csv [5,032 rows]</p>
+                 <button 
+                  onClick={runSimulation} 
+                  style={{ 
+                    background: 'var(--accent)', color: 'var(--bg-main)', border: 'none', 
+                    padding: '8px 25px', borderRadius: '2px', cursor: 'pointer', fontSize: '0.85rem', 
+                    display:'inline-flex', gap:'8px', alignItems:'center', fontWeight: 'bold', textTransform: 'uppercase' 
+                  }}
+                >
+                    <Settings size={16} /> [ START_ETL_PIPELINE ]
                  </button>
               </div>
             )}
 
+            {/* Consola en Ejecución */}
             {(isRunning || finished) && (
-              <div>
-                {/* TERMINAL COMPACTA */}
-                <div style={{ background: '#1e1e1e', padding: '10px', borderRadius: '6px', marginBottom: '10px', fontFamily: 'monospace', fontSize: '0.75rem', height: '110px', overflowY: 'auto' }}>
-                  {logs.map((log, i) => <div key={i} style={{ marginBottom: '3px', color: log.type === 'success' ? '#4ade80' : '#ccc' }}>{log.msg}</div>)}
-                  {isRunning && <span className="blink">_</span>}
+              <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+                
+                <div style={{ background: 'var(--bg-panel)', padding: '15px', borderRadius: '2px', border: '1px solid var(--border)', flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+                  {logs.map((log, i) => {
+                    let color = 'var(--text)';
+                    if (log.type === 'cmd') color = 'var(--accent)';
+                    if (log.type === 'warn') color = '#f59e0b'; // Naranja
+                    if (log.type === 'success') color = '#10b981'; // Verde
+                    if (log.type === 'info') color = 'var(--text-muted)';
+                    
+                    return (
+                      <div key={i} style={{ marginBottom: '5px', color: color, fontSize: '0.85rem', lineHeight: '1.4' }}>
+                        {log.msg}
+                      </div>
+                    );
+                  })}
+                  
+                  {isRunning && (
+                    <div style={{ marginTop: '5px' }}>
+                      <span className="cursor-block" style={{ background: "var(--text)", width: '8px', height: '14px', display: 'inline-block' }}></span>
+                    </div>
+                  )}
+                  <div ref={terminalEndRef} />
                 </div>
 
-                {isRunning && <div style={{ width: '100%', height: '4px', background: '#333', borderRadius: '2px', overflow: 'hidden' }}><div style={{ width: `${progress}%`, height: '100%', background: '#ff3333', transition: 'width 0.3s' }}></div></div>}
+                {/* Barra de Progreso */}
+                {isRunning && (
+                  <div style={{ width: '100%', height: '4px', background: 'var(--bg-panel)', border: '1px solid var(--border)', marginTop: '15px' }}>
+                    <div style={{ width: `${progress}%`, height: '100%', background: 'var(--accent)', transition: 'width 0.3s' }}></div>
+                  </div>
+                )}
 
+                {/* Resultados Comparativos */}
                 {finished && (
-                  <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                      <div style={{ border: '1px solid #ef4444', borderRadius: '6px', padding: '8px', background: 'rgba(239,68,68,0.05)' }}>
-                         <div style={{color:'#ef4444', fontSize:'0.7rem', fontWeight:'bold', marginBottom:'5px'}}>ANTES</div>
-                         {DIRTY_DATA.slice(0,2).map((row, i) => <div key={i} style={{fontSize:'0.65rem', color:'#888'}}>{row.product || 'NULL'} | {row.price || 'NULL'}</div>)}
+                  <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginTop: '15px' }}>
+                      <div style={{ border: '1px solid #ef4444', borderRadius: '2px', padding: '12px', background: 'rgba(239, 68, 68, 0.05)' }}>
+                         <div style={{ color:'#ef4444', fontSize:'0.75rem', fontWeight:'bold', marginBottom:'10px' }}>// [RAW_DATA] WITH ERRORS</div>
+                         {DIRTY_DATA.slice(0,3).map((row, i) => (
+                           <div key={i} style={{ fontSize:'0.75rem', color:'var(--text-muted)', marginBottom: '5px' }}>
+                             {row.id} | {row.product || 'NaN'} | {row.price || 'NaN'}
+                           </div>
+                         ))}
                       </div>
-                      <div style={{ border: '1px solid #4ade80', borderRadius: '6px', padding: '8px', background: 'rgba(74,222,128,0.05)' }}>
-                         <div style={{color:'#4ade80', fontSize:'0.7rem', fontWeight:'bold', marginBottom:'5px'}}>DESPUÉS</div>
-                         {CLEAN_DATA.slice(0,2).map((row, i) => <div key={i} style={{fontSize:'0.65rem', color:'#ddd'}}>{row.product} | ${row.total}</div>)}
+                      
+                      <div style={{ border: '1px solid #10b981', borderRadius: '2px', padding: '12px', background: 'rgba(16, 185, 129, 0.05)' }}>
+                         <div style={{ color:'#10b981', fontSize:'0.75rem', fontWeight:'bold', marginBottom:'10px' }}>// [CLEAN_DATA] NORMALIZED</div>
+                         {CLEAN_DATA.slice(0,2).map((row, i) => (
+                           <div key={i} style={{ fontSize:'0.75rem', color:'var(--text)', marginBottom: '5px' }}>
+                             {row.id} | {row.product} | ${row.total}
+                           </div>
+                         ))}
                       </div>
                   </div>
                 )}
+                
               </div>
             )}
           </div>
         )}
       </div>
     </div>
-);
+  );
 }

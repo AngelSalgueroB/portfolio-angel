@@ -6,7 +6,7 @@
   // ICONOS
   import { 
     Globe, Terminal, BarChart3, CloudCog, Activity, 
-    CreditCard, Bot, Database, Utensils, Wrench, Library,Smartphone, ShoppingCart, Layers, ShieldAlert, BookOpen, Palette, Layout, Map, Store
+    CreditCard, Bot, Database, Utensils, Wrench, Library,Smartphone, ShoppingCart, Layers, ShieldAlert, BookOpen, Palette, Layout, Map, Store, Box
   } from 'lucide-react';
 
   export const translations = {
@@ -37,6 +37,42 @@
           clientLabel: "[OK] Core systems: ",
           clientValue: "Operativos"
         }
+      },
+
+      profile: {
+        role: "Ingeniero de Sistemas Full Stack",
+        summary: "Ingeniero de Sistemas con enfoque integral en arquitectura de software, desarrollo Full Stack y automatización de procesos empresariales. Iniciado en Java y especializado en el ecosistema moderno de JavaScript/TypeScript y Python para ingeniería de datos (ETL). Combino el desarrollo de aplicaciones escalables y diseño UI/UX con bases sólidas en redes, bases de datos, infraestructura cloud y auditoría de sistemas.",
+        sections: {
+          stack: "// MATRIZ_TECNOLÓGICA",
+          certs: "// CERTIFICACIONES_Y_FORMACIÓN"
+        },
+        domains: [
+          {
+            id: "01",
+            title: "FULL_STACK_&_MOBILE",
+            items: ["React / Next.js", "TypeScript / JS", "Node.js", "Java", "Vue / Nuxt", "React Native / Expo", "Tailwind / Bootstrap", "UI/UX Engineering"]
+          },
+          {
+            id: "02",
+            title: "DATA_ETL_&_DATABASES",
+            items: ["Python (Pandas)", "Pipelines ETL", "PostgreSQL", "MySQL", "SQL Avanzado", "Supabase", "Firebase", "Integración de APIs & IA"]
+          },
+          {
+            id: "03",
+            title: "CLOUD_DEVOPS_&_NETWORKS",
+            items: ["Docker", "Google Cloud (Data)", "AWS S3 / Cloudflare R2", "Vercel", "Redes (CCNA)", "Switching & Routing", "Linux / Git"]
+          },
+          {
+            id: "04",
+            title: "SYSTEMS_&_GOVERNANCE",
+            items: ["Arquitectura Empresarial", "Auditoría de Sistemas", "COBIT 5 / ITIL", "TOGAF", "ISO/IEC 27001", "ISO 19011", "Gestión de Proyectos TI"]
+          }
+        ],
+        credentials: [
+          { code: "CERT_01", title: "Google Cloud Data Analytics Certificate", issuer: "Google Cloud", status: "VERIFIED" },
+          { code: "CERT_02", title: "CCNA: Switching, Routing, and Wireless Essentials", issuer: "Cisco Networking Academy", status: "VERIFIED" },
+          { code: "DEGREE", title: "Ingeniería de Sistemas", issuer: "Formación Universitaria", status: "COMPLETED" }
+        ]
       },
       section_titles: {
         projects_label: "01 — PROYECTOS",
@@ -203,6 +239,12 @@
           icon: <Store size={40} />, 
           hasDemo: true 
         },
+        {
+      title: "WMS Inventory System",
+      desc: "Sistema de gestión de almacenes, control de stock por RFID y auditoría de entradas/salidas en tiempo real.",
+      tech: ["React", "Zustand", "Node.js"],
+      icon: <Box size={40} /> 
+    }
 
       ]
     },
@@ -233,6 +275,41 @@
           clientLabel: "[OK] Core systems: ",
           clientValue: "Operational"
         }
+      },
+      profile: {
+        role: "Full Stack Systems Engineer",
+        summary: "Systems Engineer with an end-to-end focus on software architecture, Full Stack development, and business process automation. Started in Java and specialized in the modern JavaScript/TypeScript ecosystem and Python for data engineering (ETL). I combine scalable application development and UI/UX design with solid foundations in networking, databases, cloud infrastructure, and IT systems auditing.",
+        sections: {
+          stack: "// TECH_MATRIX",
+          certs: "// CERTIFICATIONS_&_EDUCATION"
+        },
+        domains: [
+          {
+            id: "01",
+            title: "FULL_STACK_&_MOBILE",
+            items: ["React / Next.js", "TypeScript / JS", "Node.js", "Java", "Vue / Nuxt", "React Native / Expo", "Tailwind / Bootstrap", "UI/UX Engineering"]
+          },
+          {
+            id: "02",
+            title: "DATA_ETL_&_DATABASES",
+            items: ["Python (Pandas)", "ETL Pipelines", "PostgreSQL", "MySQL", "Advanced SQL", "Supabase", "Firebase", "API & AI Integration"]
+          },
+          {
+            id: "03",
+            title: "CLOUD_DEVOPS_&_NETWORKS",
+            items: ["Docker", "Google Cloud (Data)", "AWS S3 / Cloudflare R2", "Vercel", "Networking (CCNA)", "Switching & Routing", "Linux / Git"]
+          },
+          {
+            id: "04",
+            title: "SYSTEMS_&_GOVERNANCE",
+            items: ["Enterprise Architecture", "IT Systems Auditing", "COBIT 5 / ITIL", "TOGAF", "ISO/IEC 27001", "ISO 19011", "IT Management"]
+          }
+        ],
+        credentials: [
+          { code: "CERT_01", title: "Google Cloud Data Analytics Certificate", issuer: "Google Cloud", status: "VERIFIED" },
+          { code: "CERT_02", title: "CCNA: Switching, Routing, and Wireless Essentials", issuer: "Cisco Networking Academy", status: "VERIFIED" },
+          { code: "DEGREE", title: "Systems Engineering", issuer: "University Degree", status: "COMPLETED" }
+        ]
       },
       section_titles: {
         projects_label: "01 — PROJECTS",
@@ -399,6 +476,12 @@
           icon: <Store size={40} />, 
           hasDemo: true 
         },
+        {
+        title: "WMS Inventory System",
+        desc: "Warehouse management system, RFID stock control, and real-time inbound/outbound auditing.",
+        tech: ["React", "Zustand", "Node.js"],
+        icon: <Box size={40} />
+      }
       ]
     }
   };

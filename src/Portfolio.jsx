@@ -1,36 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import "./App.css";
 import { translations } from "./translations";
-import Typewriter from "typewriter-effect";
-
-import {
-  Mail,
-  FileText,
-  Layout,
-  Server,
-  Database,
-  Code,
-  Terminal,
-  Globe,
-  Cpu,
-  BarChart3,
-  CloudCog,
-  ArrowRight,
-  Activity,
-  Palette,
-  Layers,
+import { 
+  Terminal, FileCode2, Files, GitBranch, Settings, Layout, Globe, Cpu, Database, Server, ArrowRight, Palette, Play, ShieldCheck, Award
 } from "lucide-react";
-
-import {
-  FaGithub,
-  FaLinkedin,
-  FaFacebook,
-  FaInstagram,
-  FaTwitter,
-  FaYoutube,
-  FaEnvelope,
-  FaWhatsapp,
-} from "react-icons/fa";
 
 import DataCleanerDemo from "./components/DataCleanerDemo";
 import FinanceHubDemo from "./components/FinanceHubDemo";
@@ -40,17 +12,7 @@ import AutomationToolsDemo from "./components/AutomationToolsDemo";
 import UniVaultDemo from "./components/UniVaultDemo";
 import MotoTaxiDemo from "./components/MotoTaxiDemo";
 import EcommerceDemo from "./components/EcommerceDemo";
-
-const TECH_STACK = [
-  { name: "React", icon: <Code size={30} /> },
-  { name: "Node.js", icon: <Server size={30} /> },
-  { name: "JavaScript", icon: <Terminal size={30} /> },
-  { name: "SQL", icon: <Database size={30} /> },
-  { name: "Next.js", icon: <Globe size={30} /> },
-  { name: "Python", icon: <Cpu size={30} /> },
-  { name: "UX/UI", icon: <Layout size={30} /> },
-  { name: "DevOps", icon: <Layers size={30} /> },
-];
+import InventorySystemDemo from "./components/InventorySystemDemo";
 
 const COLOR_THEMES = [
   { id: "red", color: "#e11d48", name: "Rojo" },
@@ -63,1350 +25,792 @@ const COLOR_THEMES = [
   { id: "pink", color: "#ec4899", name: "Rosa Tech" },
   { id: "brown", color: "#a0522d", name: "Marrón Tierra" },
   { id: "black", color: "#374151", name: "Negro Carbón" },
-  { id: "Peach", color: "#ff7e5f", name: "Peach" },
-  { id: "Verde", color: "#33cc33", name: "Verde Lima" },
+  { id: "peach", color: "#ff7e5f", name: "Peach" },
+  { id: "verde_lima", color: "#33cc33", name: "Verde Lima" }
 ];
 
-function App() {
-  const [activeSection, setActiveSection] = useState("home");
+let audioCtx = null;
+const playKeystroke = () => {
+  try {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    
+    const bufferSize = audioCtx.sampleRate * 0.015;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; 
+    
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 3500 + Math.random() * 500; 
+    
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime); 
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.015);
+    
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    noise.start();
+  } catch(e) {}
+};
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState("dark");
-  const [selectedProject, setSelectedProject] = useState(null);
+const renderColoredYAML = (text) => {
+  return text.split('\n').map((line, i) => {
+    if (!line) return <div key={i} style={{ height: "1.2rem" }}></div>;
+    const colonIndex = line.indexOf(':');
+    if (colonIndex !== -1 && !line.trim().startsWith('-')) {
+      const key = line.substring(0, colonIndex + 1);
+      const value = line.substring(colonIndex + 1);
+      return (
+        <div key={i} style={{ lineHeight: "1.6" }}>
+          <span style={{ color: "var(--text-muted)" }}>{key}</span>
+          <span style={{ color: "#3b82f6" }}>{value}</span>
+        </div>
+      );
+    }
+    if (line.trim().startsWith('-')) {
+      const dashIndex = line.indexOf('-');
+      const beforeDash = line.substring(0, dashIndex + 1);
+      const afterDash = line.substring(dashIndex + 1);
+      return (
+        <div key={i} style={{ lineHeight: "1.6" }}>
+          <span style={{ color: "var(--text-muted)" }}>{beforeDash}</span>
+          <span style={{ color: "#10b981" }}>{afterDash}</span>
+        </div>
+      );
+    }
+    return <div key={i} style={{ color: "var(--text)", lineHeight: "1.6" }}>{line}</div>;
+  });
+};
 
-  const [language, setLanguage] = useState("en");
+export default function Portfolio() {
+  const [language, setLanguage] = useState("es");
   const t = translations[language];
 
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [theme, setTheme] = useState("dark");
   const [accentColor, setAccentColor] = useState(() => {
-    // Escoge un índice al azar basado en la cantidad de colores disponibles
     const randomIndex = Math.floor(Math.random() * COLOR_THEMES.length);
-    // Retorna el código hex de ese color aleatorio
     return COLOR_THEMES[randomIndex].color;
   });
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const themeMenuRef = useRef(null);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activeSection]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty("--accent", accentColor);
-  }, [accentColor]);
-
   useEffect(() => {
     function handleClickOutside(event) {
-      if (
-        themeMenuRef.current &&
-        !themeMenuRef.current.contains(event.target)
-      ) {
-        setShowThemeMenu(false);
-      }
+      if (themeMenuRef.current && !themeMenuRef.current.contains(event.target)) setShowThemeMenu(false);
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [themeMenuRef]);
 
-  useEffect(() => {
-    let touchStartY = 0;
-    const handleTouchStart = (e) => {
-      touchStartY = e.touches[0].clientY;
-    };
-    const handleTouchEnd = (e) => {
-      const touchEndY = e.changedTouches[0].clientY;
-      const distance = touchEndY - touchStartY;
-      if (window.scrollY === 0 && distance > 150) {
-        if (navigator.vibrate) navigator.vibrate(50);
-        window.location.reload();
-      }
-    };
-    window.addEventListener("touchstart", handleTouchStart);
-    window.addEventListener("touchend", handleTouchEnd);
-    return () => {
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchend", handleTouchEnd);
-    };
-  }, []);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [activeActivity, setActiveActivity] = useState("explorer"); 
+  const [activeFile, setActiveFile] = useState("profile.md"); 
+  
+  // Terminal
+  const [history, setHistory] = useState([]);
+  const [inputValue, setInputValue] = useState("");
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [isTyping, setIsTyping] = useState(false); 
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  // Motor de tipeo de YAML Bilingüe
+  const [activeServiceId, setActiveServiceId] = useState(null);
+  const [serviceTypingIndex, setServiceTypingIndex] = useState(0);
+  const [isServiceTyping, setIsServiceTyping] = useState(false);
+
+  const terminalEndRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => { document.documentElement.setAttribute("data-theme", theme); }, [theme]);
+  useEffect(() => { document.documentElement.style.setProperty("--accent", accentColor); }, [accentColor]);
+  useEffect(() => { terminalEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [history, inputValue]);
+
+  const handleTerminalClick = () => {
+    if (!isTyping) inputRef.current?.focus();
   };
 
-  /*Crear la función de envío (AJAX)*/
-  const handleContactSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  useEffect(() => {
+    // Arranque de consola (Render Dinámico)
+    setHistory([
+      { type: "output", render: (tx, lang) => `SS-DEV OS v2.0 - Interactive Terminal Session [LANG: ${lang.toUpperCase()}]` },
+      { type: "output", render: (tx, lang) => lang === "es" ? `Escribe un comando o usa las acciones rápidas.` : `Type a command or click the quick actions above.` }
+    ]);
+  }, []);
 
-    const formData = new FormData(e.target);
-
-    try {
-      const response = await fetch(
-        "https://formsubmit.co/ajax/ssdev.code@gmail.com",
-        {
-          method: "POST",
-          body: formData,
-        },
-      );
-
-      if (response.ok) {
-        setShowSuccessModal(true);
-        e.target.reset();
-
-        // --- AQUÍ ESTÁ LA MAGIA ---
-        // Desplaza la página suavemente hacia la parte superior
-        window.scrollTo({ top: 0, behavior: "smooth" });
+  // Efecto inteligente de Tipeo YAML (Resiste cambio de idioma)
+  useEffect(() => {
+    if (isServiceTyping && activeServiceId) {
+      const service = t.services.find(s => s.id === activeServiceId);
+      if (!service) return;
+      
+      const fullText = `id: "${service.id}"\nmodule: "${service.title}"\ndescription: "${service.desc}"\nfeatures:\n${service.features.map(f => `  - "${f}"`).join('\n')}`;
+      
+      if (serviceTypingIndex < fullText.length) {
+        const timeout = setTimeout(() => {
+          setServiceTypingIndex(prev => prev + 1);
+          if (fullText[serviceTypingIndex] !== ' ' && fullText[serviceTypingIndex] !== '\n') {
+            playKeystroke();
+          }
+        }, 10 + Math.random() * 15);
+        return () => clearTimeout(timeout);
       } else {
-        alert(
-          "Hubo un problema al enviar el mensaje. Por favor intenta de nuevo.",
-        );
+        setIsServiceTyping(false);
       }
-    } catch (error) {
-      console.error("Error enviando el formulario:", error);
-      alert("Error de conexión. Revisa tu internet y vuelve a intentar.");
-    } finally {
-      setIsSubmitting(false);
+    }
+  }, [isServiceTyping, activeServiceId, serviceTypingIndex, t.services]);
+
+  const handleSelectService = (service) => {
+    setActiveActivity("explorer");
+    setActiveFile("_services.yml");
+    if (activeServiceId === service.id && isServiceTyping) return;
+    
+    setActiveServiceId(service.id);
+    setServiceTypingIndex(0);
+    setIsServiceTyping(true);
+  };
+
+  const executeCommand = (cmdStr) => {
+    const cmd = cmdStr.trim();
+    if (!cmd) return;
+
+    const args = cmd.toLowerCase().split(" ");
+    const baseCmd = args[0];
+
+    // Ahora guardamos funciones de renderizado, no strings fijos
+    let outputRenderer = null;
+
+    switch (baseCmd) {
+      case "help":
+        outputRenderer = (tx, lang) => (
+          <div>
+            [ {lang === "es" ? "COMANDOS DISPONIBLES" : "AVAILABLE COMMANDS"} ]<br/>
+            <span style={{color: "var(--accent)"}}>about</span>    - {lang === "es" ? "Ver perfil (profile.md)" : "View profile (profile.md)"}<br/>
+            <span style={{color: "var(--accent)"}}>projects</span> - {lang === "es" ? "Proyectos interactivos (_projects.json)" : "Interactive projects (_projects.json)"}<br/>
+            <span style={{color: "var(--accent)"}}>services</span> - {lang === "es" ? "Módulos de infraestructura (_services.yml)" : "Infrastructure modules (_services.yml)"}<br/>
+            <span style={{color: "var(--accent)"}}>contact</span>  - {lang === "es" ? "Endpoints de comunicación" : "Communication endpoints"}<br/>
+            <span style={{color: "var(--accent)"}}>clear</span>    - {lang === "es" ? "Limpiar terminal" : "Clear terminal"}
+          </div>
+        );
+        break;
+      case "about":
+        outputRenderer = (tx, lang) => `> ${lang === "es" ? "Abriendo profile.md en el editor..." : "Opening profile.md in editor..."}`;
+        break;
+      case "projects":
+      case "ls":
+        outputRenderer = (tx, lang) => (
+          <div>
+            [ LOCAL_REPOSITORIES ]<br/><br/>
+            {tx.projects.map((p, i) => (
+              <div key={i} style={{ marginBottom: "12px", display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                <div style={{ color: "var(--text-muted)" }}>├──</div>
+                <div>
+                  <span style={{ color: "var(--accent)" }}>./{p.title.toLowerCase().replace(/\s+/g, '_')}.exe</span> 
+                  <span className="terminal-btn" style={{ marginLeft: "15px" }} onClick={() => setSelectedProject(p)}>
+                    [ EXECUTE DEMO ]
+                  </span>
+                  <br/>
+                  <span style={{color: "var(--text-muted)", fontSize: "0.85em"}}>Desc: {p.desc}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+        break;
+      case "services":
+        outputRenderer = (tx, lang) => (
+          <div>
+            [ SYSTEM_MODULES ] - {lang === "es" ? "Haz clic para inspeccionar" : "Click to inspect"}<br/><br/>
+            {tx.services.map((s, i) => (
+              <div key={i} style={{ marginBottom: "12px", display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                <div style={{ color: "var(--text-muted)" }}>├──</div>
+                <div>
+                  <span style={{ color: "var(--accent)" }}>[MOD_{s.id}] {s.title}</span> 
+                  <span className="terminal-btn" style={{ marginLeft: "15px" }} onClick={() => handleSelectService(s)}>
+                    [ INSPECT MODULE ]
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+        break;
+      case "git":
+        outputRenderer = (tx, lang) => (
+          <div style={{color: "var(--text-muted)", lineHeight: "1.6", fontFamily: "var(--font-mono)"}}>
+            On branch main<br/>
+            Your branch is up to date with 'origin/main'.<br/><br/>
+            nothing to commit, working tree clean
+          </div>
+        );
+        break;
+      case "contact":
+        outputRenderer = (tx, lang) => (
+          <div>
+            [ COMMUNICATION_ENDPOINTS ]<br/><br/>
+            Email:    <a style={{color:"var(--accent)"}} href="mailto:ssdev.code@gmail.com">ssdev.code@gmail.com</a><br/>
+            WhatsApp: <a style={{color:"var(--accent)"}} href="https://wa.me/51974699157" target="_blank" rel="noreferrer">+51 974 699 157</a><br/>
+            LinkedIn: <a style={{color:"var(--accent)"}} href="https://www.linkedin.com/in/angel-salguero-47b53535a/" target="_blank" rel="noreferrer">/in/angel-salguero</a>
+          </div>
+        );
+        break;
+      case "clear":
+        setHistory([]); 
+        setInputValue("");
+        return;
+      default:
+        outputRenderer = (tx, lang) => `${lang === "es" ? "Comando no encontrado" : "Command not found"}: ${baseCmd}.`;
+    }
+    setHistory(prev => [...prev, { type: "command", content: cmd }, { type: "output", render: outputRenderer }]);
+    setInputValue("");
+  };
+
+  const handleQuickCommand = async (cmd) => {
+    if (isTyping) return;
+    setIsTyping(true);
+
+    if (cmd === "about") setActiveFile("profile.md");
+    if (cmd === "projects" || cmd === "ls") setActiveFile("_projects.json");
+    if (cmd === "services") { setActiveFile("_services.yml"); setActiveServiceId(null); }
+    if (cmd === "contact") setActiveFile("contact.sh"); 
+
+    setInputValue("");
+    inputRef.current?.focus();
+    
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+
+    let tempVal = "";
+    for(let i = 0; i < cmd.length; i++) {
+      tempVal += cmd[i];
+      setInputValue(tempVal);
+      playKeystroke();
+      await new Promise(r => setTimeout(r, 30 + Math.random() * 40)); 
+    }
+    
+    await new Promise(r => setTimeout(r, 100)); 
+    executeCommand(cmd);
+    setIsTyping(false);
+  };
+
+  const handleInputChange = (e) => {
+    setInputValue(e.target.value);
+    playKeystroke();
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && !isTyping) {
+      const cmd = inputValue.trim().toLowerCase();
+      if (cmd.startsWith("about")) setActiveFile("profile.md");
+      if (cmd.startsWith("project") || cmd === "ls") setActiveFile("_projects.json");
+      if (cmd.startsWith("service")) { setActiveFile("_services.yml"); setActiveServiceId(null); }
+      if (cmd.startsWith("contact")) setActiveFile("contact.sh");
+      
+      executeCommand(inputValue);
     }
   };
 
-  const renderContent = () => {
-    switch (activeSection) {
-      case "home":
-        return (
-          <div
-            className="section-wrapper fade-in home-wrapper"
-            style={{
-              position: "relative",
-              overflow: "visible",
-              display: "flex",
-              flexDirection: "column",
-              height: "auto",
-              backgroundColor: theme === "dark" ? "#0a0a0a" : "#ffffff",
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 0,
-                backgroundImage:
-                  theme === "dark"
-                    ? "linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px)"
-                    : "linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px)",
-                backgroundSize: "40px 40px",
-                maskImage:
-                  "radial-gradient(circle at center, black 40%, transparent 100%)", 
-              }}
-            ></div>
-
-            <div
-              className="hero-content"
-              style={{
-                position: "relative",
-                zIndex: 1,
-                flex: 1,
-                display: "flex",
-                alignItems: "flex-start",
-                justifyContent: "center",
-              }}
-            >
-              <div className="hero-text-group">
-                <div
-                  className="hero-status-indicator"
-                  style={{
-                    display: "inline-flex",
-                    background: `${accentColor}15`,
-                    color: accentColor,
-                    border: `1px solid ${accentColor}40`,
-                    borderRadius: "6px",
-                    padding: "6px 12px",
-                    fontSize: "0.85rem",
-                    fontWeight: "600",
-                    marginBottom: "20px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  {t.hero.badge}
-                </div>
-
-                <h1
-                  style={{
-                    fontSize: "clamp(2.5rem, 5vw, 4rem)",
-                    lineHeight: "1.1",
-                    fontWeight: "800",
-                    letterSpacing: "-0.02em",
-                    marginBottom: "20px",
-                    color: "var(--text)",
-                  }}
-                >
-                  {t.hero.title_start}{" "}
-                  <span style={{ color: "var(--accent)" }}>
-                    {t.hero.title_gradient}
-                  </span>{" "}
-                  <span>
-                    {t.hero.title_end}
-                  </span>
+  const renderEditorContent = () => {
+    if (activeFile === "profile.md") {
+      return (
+        <div className="fade-in" style={{ maxWidth: "960px", paddingBottom: "30px" }}>
+          
+          {/* CABECERA DE IDENTIDAD */}
+          <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: "20px", marginBottom: "25px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "10px" }}>
+              <div>
+                <h1 style={{ fontSize: "clamp(2rem, 4vw, 2.5rem)", fontWeight: "800", margin: "0 0 6px 0", color: "var(--text)", letterSpacing: "-0.5px" }}>
+                  Angel Salguero
                 </h1>
-
-                <p
-                  className="hero-desc"
-                  style={{
-                    fontSize: "1.125rem",
-                    lineHeight: "1.7",
-                    maxWidth: "540px",
-                    color: "var(--text-muted)",
-                    marginBottom: "30px",
-                  }}
-                >
-                  {t.hero.desc_start}{" "}
-                  <strong style={{ color: "var(--text)" }}>Full Stack</strong>{" "}
-                  {t.hero.desc_mid}{" "}
-                  <strong style={{ color: "var(--text)" }}>(UI/UX)</strong>{" "}
-                  {t.hero.desc_end}
-                </p>
-
-                <div
-                  className="hero-buttons"
-                  style={{
-                    marginTop: "30px",
-                    display: "flex",
-                    gap: "10px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <button
-                    onClick={() => setActiveSection("projects")}
-                    className="btn btn-primary"
-                    style={{ padding: "12px 30px", fontSize: "1rem" }}
-                  >
-                    {t.hero.btn_primary}
-                  </button>
-
-                  <button
-                    onClick={() => setActiveSection("contact")}
-                    className="btn btn-ghost"
-                    style={{ padding: "12px 30px", fontSize: "1rem" }}
-                  >
-                    {t.hero.btn_secondary}
-                  </button>
-
-                  <a
-                    href="/CV_Angel_Salguero.pdf"
-                    download="CV_Angel_Salguero.pdf"
-                    className="btn btn-ghost"
-                    style={{
-                      padding: "12px 30px",
-                      fontSize: "1rem",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      textDecoration: "none",
-                    }}
-                  >
-                    <FileText size={18} /> CV
-                  </a>
-                </div>
+                <h2 style={{ fontSize: "1.1rem", color: "var(--accent)", fontFamily: "var(--font-mono)", margin: 0 }}>
+                  &gt; {t.profile.role}
+                </h2>
               </div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--text-muted)", border: "1px solid var(--border)", padding: "4px 10px", borderRadius: "2px", background: "var(--bg-panel)" }}>
+                STATUS: <span style={{ color: "#10b981", fontWeight: "bold" }}>ONLINE // READY</span>
+              </div>
+            </div>
 
-              <div
-                className="hero-visuals"
-                style={{
-                  width: "400px",
-                  height: "auto",
-                  minHeight: "300px",
+            <p style={{ color: "var(--text-muted)", lineHeight: "1.7", fontSize: "0.95rem", marginTop: "20px", marginBottom: 0 }}>
+              {t.profile.summary}
+            </p>
+          </div>
+
+          {/* MATRIZ DE DOMINIOS TÉCNICOS */}
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "15px", letterSpacing: "0.5px" }}>
+            {t.profile.sections.stack}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "15px", marginBottom: "30px" }}>
+            {t.profile.domains.map((domain) => (
+              <div 
+                key={domain.id} 
+                style={{ 
+                  border: "1px solid var(--border)", 
+                  background: "var(--bg-panel)", 
+                  borderRadius: "2px", 
+                  padding: "15px",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  flexDirection: "column",
+                  gap: "12px"
                 }}
               >
-                <div
-                  className="hero-stats-card"
-                  style={{
-                    background:
-                      "#101010" /* Fondo oscuro fijo para look profesional */,
-                    border: `1px solid ${theme === "dark" ? "#2a2a2a" : "#ccc"}`,
-                    padding: "0",
-                    borderRadius: "12px",
-                    width: "350px",
-                    boxShadow:
-                      "0 20px 40px -10px rgba(0, 0, 0, 0.4)" /* Sombra más pronunciada */,
-                    overflow: "hidden",
-                    fontFamily: "'Courier New', Courier, monospace",
-                  }}
-                >
-                  <div
-                    style={{
-                      background: "#1a1a1a" /* Cabecera oscura fija */,
-                      padding: "10px 15px",
-                      display: "flex",
-                      gap: "8px",
-                      borderBottom: `1px solid ${theme === "dark" ? "#2a2a2a" : "#ccc"}`,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "10px",
-                        height: "10px",
-                        borderRadius: "50%",
-                        background: "#ff5f56",
-                      }}
-                    ></div>
-                    <div
-                      style={{
-                        width: "10px",
-                        height: "10px",
-                        borderRadius: "50%",
-                        background: "#ffbd2e",
-                      }}
-                    ></div>
-                    <div
-                      style={{
-                        width: "10px",
-                        height: "10px",
-                        borderRadius: "50%",
-                        background: "#27c93f",
-                      }}
-                    ></div>
-                  </div>
-
-                  <div
-                    className="stats-code"
-                    style={{
-                      padding: "20px",
-                      textAlign: "left",
-                      minHeight: "180px" /* Altura reducida */,
-                      color: "#d4d4d4" /* Color base oscuro fijo */,
-                      fontFamily:
-                        "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" /* Fuente profesional */,
-                      fontSize: "1rem" /* Tamaño reducido al Workspace */,
-                      lineHeight: "1.6",
-                      display: "flex",
-                      flexDirection: "column",
-                    }}
-                  >
-                    <Typewriter
-                      key={language + accentColor}
-                      onInit={(typewriter) => {
-                        typewriter
-                          .changeDelay(20) // Velocidad de tipeo más rápida
-
-                          // Prompt y comando
-                          .typeString(
-                            `<span style="color: ${accentColor}; font-weight: bold;">root@portfolio:~$</span> <span style="color: #9cdcfe;">${t.hero.stats.cmd}</span><br/><br/>`,
-                          )
-                          .pauseFor(400) // Antes era 1800
-
-                          // Línea 1: Experiencia
-                          .typeString(
-                            `<span style="color: #a1a1aa;">${t.hero.stats.expLabel}</span><span style="color: ${accentColor};">${t.hero.stats.expValue}</span><br/>`,
-                          )
-                          .pauseFor(150) // Antes era 1300
-
-                          // Línea 2: Proyectos
-                          .typeString(
-                            `<span style="color: #a1a1aa;">${t.hero.stats.projLabel}</span><span style="color: ${accentColor};">${t.hero.stats.projValue}</span><br/>`,
-                          )
-                          .pauseFor(150) // Antes era 1300
-
-                          // Línea 3: Sistemas
-                          .typeString(
-                            `<span style="color: #a1a1aa;">${t.hero.stats.clientLabel}</span><span style="color: ${accentColor};">${t.hero.stats.clientValue}</span><br/><br/>`,
-                          )
-                          .pauseFor(200)
-
-                          // Prompt final
-                          .typeString(
-                            `<span style="color: ${accentColor}; font-weight: bold;">root@portfolio:~$</span> `,
-                          )
-                          .start();
-                      }}
-                      options={{
-                        autoStart: true,
-                        loop: false,
-                        cursor: "█",
-                        cursorClassName: "typewriter-cursor",
-                        delay: 20,
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="skills-section">
-              <h3 style={{ opacity: 0.6, marginBottom: "50px" }}>
-                {t.hero.tech_stack}
-              </h3>
-
-              <div className="skills-track">
-                {TECH_STACK.map((tech, index) => (
-                  <div key={`skill-${index}`} className="skill-item">
-                    {tech.icon}
-                    <span>{tech.name}</span>
-                  </div>
-                ))}
-
-                {TECH_STACK.map((tech, index) => (
-                  <div key={`skill-dup-${index}`} className="skill-item">
-                    {tech.icon}
-                    <span>{tech.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
-
-      case "projects":
-        return (
-          <div className="section-wrapper fade-in">
-            <div className="section-header">
-              <p className="section-label">{t.section_titles.projects_label}</p>
-              <h2 className="section-title">
-                {t.section_titles.projects_title}
-              </h2>
-              <p style={{ marginTop: "10px", color: "var(--text-muted)" }}>
-                {t.section_titles.projects_subtitle}
-              </p>
-            </div>
-            <div className="projects-grid">
-              {t.projects.map((project, i) => (
-                <div
-                  key={i}
-                  className="project-card"
-                  onClick={() => setSelectedProject(project)}
-                  style={{ animationDelay: `${i * 0.1}s` }}
-                >
-                  <div className="project-icon">{project.icon}</div>
-                  <h3>{project.title}</h3>
-                  <div className="tech-stack">
-                    {project.tech.map((tech, k) => (
-                      <span key={k} className="tech-tag">
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                  <p>{project.desc}</p>
-                  <span className="learn-more">
-                    {t.section_titles.projects_learn_more}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px dashed var(--border)", paddingBottom: "8px" }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", fontWeight: "bold", color: "var(--text)" }}>
+                    {domain.title}
+                  </span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.7rem", color: "var(--accent)" }}>
+                    [{domain.id}]
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
-        );
 
-      case "services":
-        return (
-          <div className="section-wrapper fade-in">
-            <div className="section-header">
-              <p className="section-label">{t.section_titles.services_label}</p>
-              <h2 className="section-title">
-                {t.section_titles.services_title}
-              </h2>
-              <p
-                style={{
-                  marginTop: "10px",
-                  color: "var(--text-muted)",
-                  maxWidth: "600px",
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                  {domain.items.map((item, idx) => (
+                    <span 
+                      key={idx} 
+                      style={{ 
+                        fontFamily: "var(--font-mono)", 
+                        fontSize: "0.72rem", 
+                        color: "var(--text-muted)", 
+                        background: "var(--bg-main)", 
+                        border: "1px solid var(--border)", 
+                        padding: "3px 7px", 
+                        borderRadius: "2px" 
+                      }}
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* CERTIFICACIONES Y FORMACIÓN */}
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "15px", letterSpacing: "0.5px" }}>
+            {t.profile.sections.certs}
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            {t.profile.credentials.map((cred, i) => (
+              <div 
+                key={i} 
+                style={{ 
+                  display: "flex", 
+                  justifyContent: "space-between", 
+                  alignItems: "center", 
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  padding: "10px 15px", 
+                  background: "var(--bg-panel)", 
+                  border: "1px solid var(--border)", 
+                  borderLeft: "3px solid var(--accent)",
+                  borderRadius: "2px",
+                  fontFamily: "var(--font-mono)"
                 }}
               >
-                {t.section_titles.services_desc}
-              </p>
-            </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <Award size={16} style={{ color: "var(--accent)", flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: "0.82rem", fontWeight: "bold", color: "var(--text)" }}>{cred.title}</div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>
+                      {cred.code} // {cred.issuer}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "0.7rem", color: "#10b981", border: "1px solid #10b981", padding: "2px 8px", borderRadius: "2px" }}>
+                  <ShieldCheck size={12} /> {cred.status}
+                </div>
+              </div>
+            ))}
+          </div>
 
-            <div className="services-grid">
-              {t.services.map((s, i) => (
-                <div key={i} className="service-card">
-                  <div className="service-icon-box">{s.icon}</div>
-                  <div className="service-bg-num">{s.id}</div>
-                  <h3 className="service-title">{s.title}</h3>
-                  <p className="service-desc">{s.desc}</p>
+        </div>
+      );
+    }
+    
+    if (activeFile === "_projects.json") {
+      return (
+        <div className="fade-in">
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>
+              {language === "es"
+                ? "// MÓDULOS_EJECUTABLES: Selecciona una instancia para iniciar."
+                : "// EXECUTABLE_MODULES: Select an instance to launch."}
+            </span>
+            <span style={{ color: "var(--accent)" }}>[ TOTAL: {String(t.projects.length).padStart(2, "0")} ]</span>
+          </div>
 
-                  <ul className="service-features">
-                    {s.features.map((feat, j) => (
-                      <li key={j}>
+          <div className="preview-grid">
+            {t.projects.map((p, i) => {
+              const modCode = `MOD_${String(i + 1).padStart(2, "0")}`;
+              const isExternal = Boolean(p.externalUrl);
+
+              return (
+                <div key={i} className="preview-card" onClick={() => setSelectedProject(p)}>
+                  <div className="preview-content">
+                    
+                    {/* Cabecera técnica sin íconos genéricos */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", paddingBottom: "10px", borderBottom: "1px dashed var(--border)" }}>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", fontWeight: "bold", color: "var(--text-muted)", letterSpacing: "0.5px" }}>
+                        {modCode}
+                      </span>
+                      <span className="preview-run-badge">
+                        {isExternal ? <ArrowRight size={11} /> : <Play size={11} />}
+                        {isExternal ? "EXT" : "RUN"}
+                      </span>
+                    </div>
+
+                    {/* Título y descripción */}
+                    <h3 className="preview-title" style={{ fontSize: "1.05rem", fontWeight: "700", margin: "0 0 8px 0", color: "var(--text)", fontFamily: "var(--font-mono)", transition: "color 0.15s ease" }}>
+                      {p.title}
+                    </h3>
+                    <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", margin: "0 0 18px 0", lineHeight: "1.5", flex: 1 }}>
+                      {p.desc}
+                    </p>
+
+                    {/* Stack tags */}
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "auto" }}>
+                      {p.tech.map((tech, j) => (
                         <span
+                          key={j}
                           style={{
-                            color: "var(--accent)",
-                            marginRight: "8px",
-                            fontWeight: "bold",
+                            border: "1px solid var(--border)",
+                            background: "var(--bg-main)",
+                            padding: "2px 7px",
+                            fontSize: "0.68rem",
+                            fontFamily: "var(--font-mono)",
+                            color: "var(--text-muted)",
+                            borderRadius: "2px"
                           }}
                         >
-                          &gt;
+                          {tech}
                         </span>
-                        {feat}
-                      </li>
-                    ))}
-                  </ul>
+                      ))}
+                    </div>
 
-                  <button
-                    className="service-btn"
-                    onClick={() => setActiveSection("contact")}
-                  >
-                    Solicitar <ArrowRight size={14} />
-                  </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeFile === "_services.yml") {
+      return (
+        <div className="fade-in" style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)", fontSize: "0.9rem", lineHeight: "1.7" }}>
+          
+          <div style={{ marginBottom: "20px" }}>
+            <span style={{ color: "var(--text)" }}>services:</span> 
+            {!activeServiceId && !isServiceTyping && <span className="animated-ellipsis" style={{ color: "var(--accent)", marginLeft: "5px" }}></span>}
+          </div>
+
+          {!activeServiceId ? (
+            <div style={{ marginLeft: "20px" }}>
+              <div style={{ marginBottom: "15px", color: "var(--text-muted)" }}>
+                // {language === "es" ? "A la espera de selección... haz clic para inspeccionar:" : "Awaiting selection... click to inspect:"}
+              </div>
+              {t.services.map((s, i) => (
+                <div 
+                  key={i} 
+                  className="clickable-output"
+                  style={{ display: "block", marginBottom: "10px" }}
+                  onClick={() => handleSelectService(s)}
+                >
+                  &gt; load_module --id={s.id} "{s.title}"
                 </div>
               ))}
             </div>
+          ) : (
+            <div style={{ marginLeft: "20px", whiteSpace: "pre-wrap" }}>
+              {(() => {
+                const service = t.services.find(s => s.id === activeServiceId);
+                if (!service) return null;
+                const fullText = `id: "${service.id}"\nmodule: "${service.title}"\ndescription: "${service.desc}"\nfeatures:\n${service.features.map(f => `  - "${f}"`).join('\n')}`;
+                const displayedText = fullText.substring(0, serviceTypingIndex);
+                
+                return (
+                  <>
+                    {renderColoredYAML(displayedText)}
+                    {isServiceTyping && <span className="cursor-block typing" style={{ background: "var(--text)", display: "inline-block", marginLeft: "4px" }}></span>}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (activeFile === "contact.sh") {
+      return (
+        <div className="fade-in" style={{ fontFamily: "var(--font-mono)", padding: "20px" }}>
+          <h2 style={{ color: "var(--text)", marginBottom: "20px" }}>// Endpoints_de_Comunicación</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: "15px", color: "var(--text-muted)" }}>
+             <p><strong>&gt; Email:</strong> <a style={{color: "var(--accent)", marginLeft: "10px"}} href="mailto:ssdev.code@gmail.com">ssdev.code@gmail.com</a></p>
+             <p><strong>&gt; WhatsApp:</strong> <a style={{color: "var(--accent)", marginLeft: "10px"}} href="https://wa.me/51974699157" target="_blank" rel="noreferrer">+51 974 699 157</a></p>
+             <p><strong>&gt; LinkedIn:</strong> <a style={{color: "var(--accent)", marginLeft: "10px"}} href="https://www.linkedin.com/in/angel-salguero-47b53535a/" target="_blank" rel="noreferrer">/in/angel-salguero</a></p>
+             <p><strong>&gt; GitHub:</strong> <a style={{color: "var(--accent)", marginLeft: "10px"}} href="https://github.com/AngelSalgueroB" target="_blank" rel="noreferrer">AngelSalgueroB</a></p>
           </div>
-        );
-
-      // Sustituye el bloque anterior de `case "contact":` con esto:
-
-      case "contact":
-        return (
-          <div className="section-wrapper fade-in">
-            <div className="cta-container">
-              <p className="section-label">{t.section_titles.contact_label}</p>
-              <h2 className="cta-title">{t.section_titles.contact_title}</h2>
-              <p className="hero-desc" style={{ margin: "0 auto 30px" }}>
-                {t.section_titles.contact_desc}
-              </p>
-
-              <a
-                href="mailto:ssdev.code@gmail.com"
-                className="btn btn-primary"
-                style={{ marginBottom: "3rem", display: "inline-flex" }}
-              >
-                {t.section_titles.contact_btn}
-              </a>
-
-              <div className="contact-form">
-                <div className="contact-phone-box">
-                  <p
-                    style={{
-                      margin: "0 0 5px 0",
-                      color: "var(--text-muted)",
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    {t.section_titles.contact_phone}
-                  </p>
-                  <a
-                    href="https://wa.me/51974699157"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="contact-phone-link"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "10px",
-                      textDecoration: "none",
-                    }}
-                  >
-                    <FaWhatsapp size={26} style={{ color: "var(--accent)" }} />
-                    <span
-                      style={{
-                        color: "var(--text)",
-                        fontWeight: "bold",
-                        fontSize: "1.4rem",
-                      }}
-                    >
-                      +51 974 699 157
-                    </span>
-                  </a>
-                </div>
-
-                <h3
-                  style={{
-                    borderBottom: "1px solid var(--border)",
-                    paddingBottom: "15px",
-                    marginTop: "20px",
-                  }}
-                >
-                  {language === "es"
-                    ? "O escríbeme directamente aquí"
-                    : "Or write me directly here"}
-                </h3>
-
-                {/* AQUÍ ESTÁ EL CAMBIO PRINCIPAL DEL FORMULARIO */}
-                <form onSubmit={handleContactSubmit}>
-                  {/* Ya no necesitamos _next ni _captcha porque lo manejamos por AJAX */}
-                  <input
-                    type="hidden"
-                    name="_subject"
-                    value="Nuevo mensaje desde mi Portafolio Web!"
-                  />
-
-                  {/* ... (Todos tus form-groups se mantienen igual) ... */}
-                  <div className="form-group">
-                    <label htmlFor="name">
-                      {t.section_titles.contact_form_name}
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      className="form-control"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="email">
-                      {t.section_titles.contact_form_email}
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      className="form-control"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="subject">
-                      {t.section_titles.contact_form_subject}
-                    </label>
-                    <input
-                      type="text"
-                      id="subject"
-                      name="subject"
-                      className="form-control"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="message">
-                      {t.section_titles.contact_form_message}
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      className="form-control"
-                      required
-                    ></textarea>
-                  </div>
-
-                  {/* El botón cambia su texto si está cargando */}
-                  <button
-                    type="submit"
-                    className="submit-btn"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting
-                      ? language === "es"
-                        ? "Enviando..."
-                        : "Sending..."
-                      : t.section_titles.contact_form_send}
-                    {!isSubmitting && <ArrowRight size={18} />}
-                  </button>
-                </form>
-              </div>
-            </div>
-
-            {/* === MODAL DE ÉXITO === */}
-            {showSuccessModal && (
-              <div
-                className="modal-overlay"
-                style={{ zIndex: 3000 }}
-                onClick={() => setShowSuccessModal(false)}
-              >
-                <div
-                  className="modal-content fade-in"
-                  style={{
-                    padding: "40px",
-                    textAlign: "center",
-                    maxWidth: "400px",
-                    marginTop: "-500px",
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <h2 style={{ marginBottom: "5px", color: "var(--text)" }}>
-                    {t.section_titles.contact_success_title}
-                  </h2>
-                  <p
-                    style={{
-                      color: "var(--text-muted)",
-                      marginBottom: "30px",
-                      fontSize: "1rem",
-                    }}
-                  >
-                    {t.section_titles.contact_success_desc}
-                  </p>
-                  <button
-                    className="btn btn-primary"
-                    style={{ width: "100%", justifyContent: "center" }}
-                    onClick={() => setShowSuccessModal(false)}
-                  >
-                    {t.section_titles.contact_success_btn}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-
-      case "privacy":
-        return (
-          <div
-            className="section-wrapper fade-in"
-            style={{
-              maxWidth: "800px",
-              margin: "0 auto",
-              padding: "40px 25px",
-              fontFamily:
-                '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-            }}
-          >
-            <div
-              className="section-header"
-              style={{ textAlign: "center", marginBottom: "70px" }}
-            >
-              <p
-                className="section-label"
-                style={{
-                  letterSpacing: "3px",
-                  fontSize: "0.85rem",
-                  color: "#999",
-                }}
-              >
-                {t.privacy.header.label}
-              </p>
-
-              <h2
-                style={{
-                  fontSize: "4rem",
-                  fontFamily: 'Georgia, "Times New Roman", Times, serif',
-                  fontWeight: "700",
-                  lineHeight: "1.1",
-                  margin: "15px 0",
-                  color: "var(--accent)",
-                  letterSpacing: "-2px",
-                }}
-              >
-                {t.privacy.header.title}
-              </h2>
-              <p
-                style={{
-                  fontFamily: "Georgia, serif",
-                  fontSize: "1.4rem",
-                  color: "var(--text-muted)",
-                  fontStyle: "italic",
-                  marginTop: "10px",
-                }}
-              >
-                {t.privacy.header.subtitle}
-              </p>
-            </div>
-
-            <div
-              className="privacy-content"
-              style={{
-                lineHeight: "1.8",
-                fontSize: "1.15rem",
-                color: "var(--text-color)",
-                opacity: 0.95,
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: "1.8rem",
-                  fontFamily: "Georgia, serif",
-                  marginTop: "50px",
-                  marginBottom: "20px",
-                }}
-              >
-                {t.privacy.sections.responsible.title}
-              </h3>
-              <p>{t.privacy.sections.responsible.text}</p>
-              <ul
-                style={{
-                  listStyle: "none",
-                  padding: 0,
-                  marginTop: "15px",
-                  borderLeft: "3px solid var(--accent)",
-                  paddingLeft: "20px",
-                }}
-              >
-                {t.privacy.sections.responsible.items.map((item, i) => (
-                  <li key={i}>
-                    <strong>{item}</strong>
-                  </li>
-                ))}
-              </ul>
-
-              <h3
-                style={{
-                  fontSize: "1.8rem",
-                  fontFamily: "Georgia, serif",
-                  marginTop: "50px",
-                  marginBottom: "20px",
-                }}
-              >
-                {t.privacy.sections.data.title}
-              </h3>
-              <p>{t.privacy.sections.data.intro}</p>
-              <div style={{ display: "grid", gap: "20px", marginTop: "20px" }}>
-                {t.privacy.sections.data.cards.map((card, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      background: "var(--card-bg)",
-                      padding: "20px",
-                      borderRadius: "8px",
-                      border: "1px solid var(--border-color)",
-                    }}
-                  >
-                    <strong
-                      style={{
-                        display: "block",
-                        marginBottom: "10px",
-                        color: "var(--accent)",
-                      }}
-                    >
-                      {card.title}
-                    </strong>
-                    <p style={{ fontSize: "1rem", margin: 0 }}>
-                      {card.content}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <h3
-                style={{
-                  fontSize: "1.8rem",
-                  fontFamily: "Georgia, serif",
-                  marginTop: "50px",
-                  marginBottom: "20px",
-                }}
-              >
-                {t.privacy.sections.third_parties.title}
-              </h3>
-              <p>{t.privacy.sections.third_parties.text}</p>
-              <ul style={{ paddingLeft: "20px", color: "var(--text-muted)" }}>
-                {t.privacy.sections.third_parties.items.map((item, i) => (
-                  <li key={i} style={{ marginBottom: "10px" }}>
-                    <strong>{item}</strong>
-                  </li>
-                ))}
-              </ul>
-              <p style={{ fontSize: "0.95rem", fontStyle: "italic" }}>
-                {t.privacy.sections.third_parties.note}
-              </p>
-
-              <h3
-                style={{
-                  fontSize: "1.8rem",
-                  fontFamily: "Georgia, serif",
-                  marginTop: "50px",
-                  marginBottom: "20px",
-                }}
-              >
-                {t.privacy.sections.rights.title}
-              </h3>
-              <p>{t.privacy.sections.rights.intro}</p>
-              <ul
-                style={{
-                  listStyle: "none",
-                  padding: 0,
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "15px",
-                  marginTop: "20px",
-                }}
-              >
-                {t.privacy.sections.rights.list.map((right, i) => (
-                  <li
-                    key={i}
-                    style={{
-                      padding: "15px",
-                      border: "1px solid var(--border-color)",
-                      borderRadius: "6px",
-                    }}
-                  >
-                    <strong>{right.label}:</strong>
-                    <br /> {right.desc}
-                  </li>
-                ))}
-              </ul>
-
-              <h3
-                style={{
-                  fontSize: "1.8rem",
-                  fontFamily: "Georgia, serif",
-                  marginTop: "50px",
-                  marginBottom: "20px",
-                }}
-              >
-                {t.privacy.sections.cookies.title}
-              </h3>
-              <p>{t.privacy.sections.cookies.text}</p>
-
-              <h3
-                style={{
-                  fontSize: "1.8rem",
-                  fontFamily: "Georgia, serif",
-                  marginTop: "50px",
-                  marginBottom: "20px",
-                }}
-              >
-                {t.privacy.sections.retention.title}
-              </h3>
-              <p>{t.privacy.sections.retention.text}</p>
-            </div>
-
-            <div
-              style={{
-                textAlign: "center",
-                marginTop: "100px",
-                marginBottom: "80px",
-                borderTop: "1px solid var(--border-color)",
-                paddingTop: "30px",
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: "Georgia, serif",
-                  fontStyle: "italic",
-                  color: "var(--text-muted)",
-                }}
-              >
-                {t.privacy.footer_text}
-              </span>
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
+        </div>
+      );
     }
   };
 
   return (
-    <div className="app-container">
-      <nav
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "20px 50px",
-        }}
-      >
-        <div className="logo" onClick={() => setActiveSection("home")}>
-          as<span className="dot">_</span>
+    <div className="ide-layout">
+      
+      {/* 1. BARRA DE ACTIVIDAD */}
+      <div className="ide-activity-bar">
+        <Files 
+          size={24} className="ide-activity-icon" 
+          style={{ color: activeActivity === "explorer" ? "var(--accent)" : "var(--text-muted)" }}
+          onClick={() => setActiveActivity("explorer")} title={language === "es" ? "Explorador" : "Explorer"} 
+        />
+        <Terminal 
+          size={24} className="ide-activity-icon" 
+          style={{ color: activeActivity === "terminal" ? "var(--accent)" : "var(--text-muted)" }}
+          onClick={() => { setActiveActivity("terminal"); handleQuickCommand("help"); }} title="Terminal" 
+        />
+        <GitBranch 
+          size={24} className="ide-activity-icon" 
+          style={{ color: activeActivity === "git" ? "var(--accent)" : "var(--text-muted)" }}
+          onClick={() => { setActiveActivity("git"); handleQuickCommand("git status"); }} 
+          title="Source Control" 
+        />
+        <Settings 
+          size={24} className="ide-activity-icon" 
+          style={{ marginTop: "auto", marginBottom: "20px", color: activeActivity === "settings" ? "var(--accent)" : "var(--text-muted)" }}
+          onClick={() => { setActiveActivity("settings"); setShowSettingsModal(true); }} title={language === "es" ? "Configuración" : "Settings"} 
+        />
+      </div>
+
+      {/* 2. EXPLORADOR DE ARCHIVOS */}
+      <div className="ide-explorer">
+        <div className="explorer-title">{language === "es" ? "EXPLORADOR" : "EXPLORER"}</div>
+        <div style={{ fontSize: "0.8rem", padding: "5px 15px", fontWeight: "bold", display: "flex", alignItems: "center", gap: "5px" }}>
+          <Layout size={14} /> SS-DEV_WORKSPACE
         </div>
+        <div className={`explorer-item ${activeFile === 'profile.md' ? 'active' : ''}`} onClick={() => handleQuickCommand("about")}>
+          <FileCode2 size={14} style={{ color: activeFile === 'profile.md' ? "var(--accent)" : "var(--text-muted)" }} /> profile.md
+        </div>
+        <div className={`explorer-item ${activeFile === '_projects.json' ? 'active' : ''}`} onClick={() => handleQuickCommand("projects")}>
+          <FileCode2 size={14} style={{ color: activeFile === '_projects.json' ? "var(--accent)" : "var(--text-muted)" }} /> _projects.json
+        </div>
+        <div className={`explorer-item ${activeFile === '_services.yml' ? 'active' : ''}`} onClick={() => handleQuickCommand("services")}>
+          <FileCode2 size={14} style={{ color: activeFile === '_services.yml' ? "var(--accent)" : "var(--text-muted)" }} /> _services.yml
+        </div>
+        <div className={`explorer-item ${activeFile === 'contact.sh' ? 'active' : ''}`} onClick={() => handleQuickCommand("contact")}>
+          <FileCode2 size={14} style={{ color: activeFile === 'contact.sh' ? "var(--accent)" : "var(--text-muted)" }} /> contact.sh
+        </div>
+      </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "30px" }}>
-          <div className={`nav-links ${menuOpen ? "active" : ""}`} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            {['home', 'projects', 'services', 'contact'].map((item) => (
-              <button
-                key={item}
-                className={`nav-btn ${activeSection === item ? "active" : ""}`}
-                onClick={() => {
-                  setActiveSection(item);
-                  setMenuOpen(false);
-                }}
-                style={{
-                  background: "transparent", // Fondo transparente siempre
-                  border: "none",
-                  padding: "8px 16px",
-                  fontSize: "1.1rem", // Texto más grande
-                  fontWeight: "600", // Más grosor para presencia
-                  fontFamily: "system-ui, -apple-system, sans-serif", // Tipografía moderna y limpia
-                  color: activeSection === item ? accentColor : "var(--text-muted)", // Toma el color elegido solo si está activo
-                  border: activeSection === item ? `2px solid ${accentColor}` : "2px solid transparent", // Indicador sutil de página activa
-                  cursor: "pointer",
-                  transition: "all 0.2s ease"
-                }}
-                onMouseEnter={(e) => {
-                  if (activeSection !== item) e.target.style.color = "var(--text)"; // Hover para encender el texto
-                }}
-                onMouseLeave={(e) => {
-                  if (activeSection !== item) e.target.style.color = "var(--text-muted)"; // Quitar hover
-                }}
-              >
-                {t.nav[item]}
-              </button>
-            ))}
+      {/* 3. ÁREA PRINCIPAL */}
+      <div className="ide-main">
+        <div className="ide-tabs">
+          <div className="ide-tab active" style={{ color: "var(--text)" }}>
+            <FileCode2 size={14} style={{ color: "var(--accent)" }} /> {activeFile}
+            
           </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
-            <button
-              onClick={() =>
-                setLanguage((prev) => (prev === "es" ? "en" : "es"))
-              }
-              style={{
-                background: "transparent",
-                border: "1px solid var(--border-color)",
-                color: "var(--text-color)",
-                width: "40px",
-                height: "30px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: "5px",
-                cursor: "pointer",
-                fontWeight: "bold",
-                fontSize: "0.8rem",
-                padding: "0",
-              }}
-            >
-              {language === "es" ? "ES" : "EN"}
+          
+        </div>
+        <div className="ide-toolbar">
+            <button onClick={() => setLanguage(language === "es" ? "en" : "es")} style={{ background: "transparent", border: "1px solid var(--border)", color: "var(--text-muted)", padding: "2px 8px", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: "0.7rem", borderRadius: "2px", fontWeight: "bold" }}>
+              LANG: {language.toUpperCase()}
             </button>
-
             <div style={{ position: "relative" }} ref={themeMenuRef}>
-              <button
-                onClick={() => setShowThemeMenu(!showThemeMenu)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--text-color)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "5px",
-                }}
-                title="Cambiar Color de Tema"
-              >
-                <Palette size={20} style={{ color: accentColor }} />
+              
+              <button onClick={() => setShowThemeMenu(!showThemeMenu)} style={{ background: "transparent", border: "none", color: "var(--text)", cursor: "pointer", display: "flex", alignItems: "center", padding: "2px" }}>
+                <Palette size={16} style={{ color: accentColor }} />
               </button>
-
               {showThemeMenu && (
-                <div
-                  className="theme-menu fade-in"
-                  style={{
-                    position: "absolute",
-                    top: "40px",
-                    right: "-10px",
-                    background: "var(--card-bg)",
-                    backgroundColor: "var(--bg-card)",
-                    border: "1px solid var(--border-color)",
-                    borderRadius: "12px",
-                    padding: "15px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px",
-                    boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
-                    zIndex: 100,
-                    minWidth: "160px",
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: "0.8rem",
-                      color: "var(--text-muted)",
-                      marginBottom: "5px",
-                    }}
-                  >
-                    Selecciona un color:
-                  </p>
-
-                  {COLOR_THEMES.map((themeOption) => (
-                    <button
-                      key={themeOption.id}
-                      onClick={() => {
-                        setAccentColor(themeOption.color);
-                        setShowThemeMenu(false);
-                      }}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "10px",
-                        padding: "5px",
-                        color: "var(--text)",
-                        fontSize: "0.9rem",
-                        textAlign: "left",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: "18px",
-                          height: "18px",
-                          borderRadius: "50%",
-                          background: themeOption.color,
-                          border:
-                            accentColor === themeOption.color
-                              ? "2px solid white"
-                              : "none",
-                          boxShadow:
-                            accentColor === themeOption.color
-                              ? "0 0 0 2px #fff"
-                              : "none",
-                        }}
-                      />
-                      {themeOption.name}
+                <div className="theme-menu fade-in">
+                  <p style={{ margin: 0, fontSize: "0.7rem", color: "var(--text-muted)", marginBottom: "5px", fontFamily: "var(--font-mono)" }}>THEME COLOR</p>
+                  {COLOR_THEMES.map((opt) => (
+                    <button key={opt.id} onClick={() => { setAccentColor(opt.color); setShowThemeMenu(false); }} style={{ background: "transparent", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px", padding: "5px", color: "var(--text)", fontSize: "0.85rem", fontFamily: "var(--font-mono)" }}>
+                      <div style={{ width: "12px", height: "12px", borderRadius: "50%", background: opt.color, border: accentColor === opt.color ? "2px solid var(--text)" : "none" }} />
+                      {opt.name}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-
             <label className="switch">
-              <input
-                type="checkbox"
-                onChange={toggleTheme}
-                checked={theme === "light"}
-              />
+              <input type="checkbox" onChange={() => setTheme(theme === "dark" ? "light" : "dark")} checked={theme === "light"} />
               <span className="slider"></span>
             </label>
+          </div>
 
-            <button
-              className="menu-toggle"
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              ☰
-            </button>
+        <div className="ide-editor-area">
+          {renderEditorContent()}
+        </div>
+
+        <div className="ide-terminal-area" onClick={handleTerminalClick}>
+          <div className="terminal-header">
+            <span>TERMINAL</span>
+            <div className="terminal-quick-cmds">
+              <span onClick={() => handleQuickCommand("about")}>&gt; about</span>
+              <span onClick={() => handleQuickCommand("projects")}>&gt; projects</span>
+              <span onClick={() => handleQuickCommand("services")}>&gt; services</span>
+              <span onClick={() => handleQuickCommand("contact")}>&gt; contact</span>
+              <span onClick={() => handleQuickCommand("clear")}>&gt; clear</span>
+            </div>
+          </div>
+          
+          <div className="terminal-content">
+            {history.map((item, index) => (
+              <div key={index}>
+                {item.type === "command" && (
+                  <div className="command-line">
+                    <span className="prompt">root@ss-dev:~$</span>
+                    <span className="command-text" style={{ color: "var(--accent)" }}>{item.content}</span>
+                  </div>
+                )}
+                {item.type === "output" && item.render && <div className="output-block">{item.render(t, language)}</div>}
+              </div>
+            ))}
+            
+            <div className="input-line">
+              <span className="prompt">root@ss-dev:~$</span>
+              <span className="terminal-visible-text" style={{ color: "var(--accent)" }}>{inputValue}</span>
+              <span className={`cursor-block ${isTyping ? "typing" : ""}`}></span>
+              
+              <input 
+                ref={inputRef} 
+                type="text" 
+                className="terminal-hidden-input" 
+                value={inputValue} 
+                onChange={handleInputChange} 
+                onKeyDown={handleKeyDown} 
+                autoFocus 
+                autoComplete="off" 
+                spellCheck="false" 
+                disabled={isTyping}
+              />
+            </div>
+            <div ref={terminalEndRef} />
           </div>
         </div>
-      </nav>
+      </div>
 
-      <main className="main-content">{renderContent()}</main>
-
+      {/* --- MODAL PARA DEMOS INTERACTIVAS --- */}
       {selectedProject && (
         <div className="modal-overlay" onClick={() => setSelectedProject(null)}>
-          <div
-            className="modal-content"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: "1200px",
-              width: "95%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              padding: "50px",
-            }}
-          >
-            <button
-              className="modal-close"
-              onClick={() => setSelectedProject(null)}
-            >
-              ×
-            </button>
-
-            <div className="modal-header" style={{ marginBottom: "20px" }}>
-              <h2>{selectedProject.title}</h2>
-              <div className="project-icon">{selectedProject.icon}</div>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            
+            {/* Header: Barra de ventana nativa */}
+            <div className="modal-header-bar">
+               <div style={{ display: "flex", gap: "8px" }}>
+                  <div style={{ width: "12px", height: "12px", borderRadius: "50%", background: "#ef4444" }}></div>
+                  <div style={{ width: "12px", height: "12px", borderRadius: "50%", background: "#f59e0b" }}></div>
+                  <div style={{ width: "12px", height: "12px", borderRadius: "50%", background: "#10b981" }}></div>
+               </div>
+               <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+                 ~/{selectedProject.title.toLowerCase().replace(/\s/g, '_')} [EXECUTION MODE]
+               </span>
+               <button onClick={() => setSelectedProject(null)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "1.5rem", lineHeight: "1" }}>×</button>
             </div>
 
-            <div style={{ margin: "0 -20px 25px -20px" }}>
-              {(() => {
-                switch (selectedProject.title) {
-                  case "FinanceHub":
-                    return <FinanceHubDemo />;
-                  case "DataCleaner Bot":
-                    return <DataCleanerDemo />;
-                  case "SQL vs NoSQL":
-                    return <SqlNoSqlDemo />;
-                  case "Gastro-App":
-                    return <GastroAppDemo />;
-                  case "Automation-Tools":
-                    return <AutomationToolsDemo />;
-                  case "UniVault":
-                    return <UniVaultDemo />;
-                  case "MotoTracker App":
-                  return <MotoTaxiDemo />;
-                  case "Retail E-Commerce":
-                  return <EcommerceDemo />;
-                  default:
-                    // === NUEVA LÓGICA PARA ENLACES EXTERNOS ===
-                    if (selectedProject.externalUrl) {
-                      return (
-                        <div
-                          style={{
-                            textAlign: "center",
-                            padding: "60px 20px",
-                            background: "var(--card-bg)",
-                            borderTop: "1px solid var(--border-color)",
-                            borderBottom: "1px solid var(--border-color)",
-                          }}
-                        >
-                          <Globe
-                            size={50}
-                            style={{
-                              color: "var(--accent)",
-                              marginBottom: "15px",
-                            }}
-                          />
-                          <h3 style={{ marginBottom: "10px" }}>
-                            {language === "es"
-                              ? "Proyecto interactivo externo"
-                              : "External interactive project"}
-                          </h3>
-                          <p
-                            style={{
-                              color: "var(--text-muted)",
-                              marginBottom: "25px",
-                              maxWidth: "400px",
-                              margin: "0 auto 25px",
-                            }}
-                          >
-                            {language === "es"
-                              ? "Este proyecto está alojado en su propio dominio. Haz clic en el botón para explorar la demo en vivo."
-                              : "This project is hosted on its own domain. Click the button below to explore the live demo."}
-                          </p>
-                          <a
-                            href={selectedProject.externalUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-primary"
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "8px",
-                            }}
-                          >
-                            {language === "es"
-                              ? "Ver Demo en Vivo"
-                              : "View Live Demo"}{" "}
-                            <ArrowRight size={16} />
-                          </a>
-                        </div>
-                      );
-                    }
-
-                    // === FALLBACK PARA PROYECTOS SIN DEMO ===
-                    return (
-                      <div className="modal-image-container">
-                        <img
-                          src="/api/placeholder/400/320"
-                          alt="Demo Placeholder"
-                          className="modal-img"
-                        />
-                      </div>
-                    );
-                }
-              })()}
+            {/* Body: Donde vive la App (Altura líquida) */}
+            <div className="modal-body">
+                {(() => {
+                  switch (selectedProject.title) {
+                    case "FinanceHub": return <FinanceHubDemo />;
+                    case "DataCleaner Bot": return <DataCleanerDemo />;
+                    case "SQL vs NoSQL": return <SqlNoSqlDemo />;
+                    case "Gastro-App": return <GastroAppDemo />;
+                    case "Automation-Tools": return <AutomationToolsDemo />;
+                    case "UniVault": return <UniVaultDemo />;
+                    case "MotoTracker App": return <MotoTaxiDemo />;
+                    case "Retail E-Commerce": return <EcommerceDemo />;
+                    case "WMS Inventory System": return <InventorySystemDemo />;
+                    default:
+                      if (selectedProject.externalUrl) {
+                        return (
+                          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", background: "var(--bg-main)" }}>
+                            <Globe size={40} style={{ color: "var(--accent)", marginBottom: "15px" }} />
+                            <a href={selectedProject.externalUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", padding: "10px 20px", background: "var(--accent)", color: "#fff", textDecoration: "none", fontWeight: "bold", borderRadius: "2px" }}>
+                              {language === "es" ? "Lanzar Demo Externa" : "Launch External Instance"} <ArrowRight size={16} style={{ marginLeft: "8px" }} />
+                            </a>
+                          </div>
+                        );
+                      }
+                      return <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>&gt; NO_INTERFACE_FOUND</div>;
+                  }
+                })()}
             </div>
 
-            <div className="modal-text">
-              <div className="tech-stack" style={{ marginBottom: "1rem" }}>
-                {selectedProject.tech.map((t, j) => (
-                  <span key={j} className="tech-tag">
-                    {t}
-                  </span>
-                ))}
+            {/* Footer: Descripción técnica */}
+            <div className="modal-footer">
+              <h3 style={{ color: "var(--text)", marginBottom: "10px", fontSize: "1.2rem" }}>{selectedProject.title}</h3>
+              <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>{selectedProject.desc}</p>
+            </div>
+            
+          </div>
+        </div>
+      )}
+
+      {/* --- MODAL DE CONFIGURACIONES (SETTINGS) --- */}
+      {showSettingsModal && (
+        <div className="modal-overlay" onClick={() => { setShowSettingsModal(false); setActiveActivity("explorer"); }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "450px", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: "4px" }}>
+            <div style={{ padding: "15px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--text)" }}>&gt; config_settings</span>
+              <button onClick={() => { setShowSettingsModal(false); setActiveActivity("explorer"); }} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "1.2rem" }}>×</button>
+            </div>
+            
+            <div style={{ padding: "30px", display: "flex", flexDirection: "column", gap: "25px" }}>
+              
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>{language === "es" ? "Modo Visual" : "Visual Mode"}</span>
+                <label className="switch">
+                  <input type="checkbox" onChange={() => setTheme(theme === "dark" ? "light" : "dark")} checked={theme === "light"} />
+                  <span className="slider"></span>
+                </label>
               </div>
-              <p className="modal-desc">
-                {selectedProject.desc} <br />
-                <br />{" "}
-                {selectedProject.longDesc || t.section_titles.projects_no_desc}
-              </p>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>{language === "es" ? "Idioma" : "Language"} / Lang</span>
+                <button 
+                  onClick={() => setLanguage(language === "es" ? "en" : "es")}
+                  style={{ background: "var(--bg-main)", border: "1px solid var(--border)", color: "var(--text)", padding: "6px 12px", cursor: "pointer", fontFamily: "var(--font-mono)", borderRadius: "2px", fontWeight: "bold" }}>
+                  {language.toUpperCase()}
+                </button>
+              </div>
+
+              <div>
+                <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", display: "block", marginBottom: "15px" }}>{language === "es" ? "Color de Acento (Paleta)" : "Accent Color"}</span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                  {COLOR_THEMES.map((opt) => (
+                    <button 
+                      key={opt.id} 
+                      onClick={() => setAccentColor(opt.color)} 
+                      title={opt.name}
+                      style={{ 
+                        width: "28px", height: "28px", borderRadius: "50%", background: opt.color, 
+                        border: accentColor === opt.color ? "2px solid var(--text)" : "none",
+                        boxShadow: accentColor === opt.color ? "0 0 10px rgba(255,255,255,0.2)" : "none",
+                        cursor: "pointer"
+                      }} 
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      <footer
-        className="footer-simple"
-        style={{
-          position: window.innerWidth <= 768 ? "relative" : "fixed",
-          bottom: window.innerWidth <= 768 ? "auto" : 0,
-          left: 0,
-          zIndex: 1000,
-          width: "100%",
-          padding: window.innerWidth <= 768 ? "25px 20px" : "15px 50px",
-          background:
-            theme === "dark" ? "rgba(10,10,10,0.98)" : "rgba(255,255,255,0.98)",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexDirection: window.innerWidth <= 768 ? "column" : "row",
-          gap: window.innerWidth <= 768 ? "20px" : "0",
-          marginTop: window.innerWidth <= 768 ? "20px" : "0",
-        }}
-      >
-        {/* 1. SECCIÓN IZQUIERDA (Copyright) */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: window.innerWidth <= 768 ? "center" : "flex-start",
-            color: "#888",
-            fontSize: "0.9rem",
-            fontWeight: "500",
-            width: window.innerWidth <= 768 ? "100%" : "auto",
-          }}
-        >
-          {/* Aproveché para cambiar a "Salguero Dev" como acordamos */}
-          <span>© {new Date().getFullYear()} Salguero Dev</span>
-        </div>
-
-        {/* 2. SECCIÓN CENTRAL (Política de Privacidad) */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: "center",
-            width: window.innerWidth <= 768 ? "100%" : "auto",
-          }}
-        >
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveSection("privacy");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#888",
-              fontSize: "0.9rem",
-              textDecoration: "none",
-              cursor: "pointer",
-              transition: "color 0.2s",
-              fontFamily: "inherit",
-            }}
-            onMouseEnter={(e) => (e.target.style.color = "var(--accent)")}
-            onMouseLeave={(e) => (e.target.style.color = "#888")}
-          >
-            {t.footer.privacy}
-          </button>
-        </div>
-
-        {/* 3. SECCIÓN DERECHA (Redes Sociales) */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: window.innerWidth <= 768 ? "center" : "flex-end",
-            gap: "10px",
-            width: window.innerWidth <= 768 ? "100%" : "auto",
-          }}
-        >
-          {[
-            {
-              icon: FaLinkedin,
-              link: "https://www.linkedin.com/in/angel-salguero-47b53535a/",
-            },
-            { icon: FaGithub, link: "https://github.com/AngelSalgueroB" },
-            { icon: FaFacebook, link: "https://facebook.com/" },
-            { icon: FaInstagram, link: "https://instagram.com/" },
-            { icon: FaTwitter, link: "https://twitter.com/" },
-            { icon: FaYoutube, link: "https://youtube.com/" },
-            { icon: FaEnvelope, link: "mailto:ssdev.code@gmail.com" },
-          ].map((item, index) => (
-            <a
-              key={index}
-              href={item.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-social-link"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <item.icon size={20} />
-            </a>
-          ))}
-        </div>
-      </footer>
     </div>
   );
 }
-
-export default App;
-``;
